@@ -48,7 +48,7 @@ footer{text-align:center;font-size:14px;color:#5b6478;padding:12px}
 <div id="out"></div>
 <button id="btn" type="button"></button>
 </main>
-<footer>Version 1.0.0<br>Weather data: Open-Meteo.com</footer>
+<footer>Version 1.0.1<br>Weather data: Open-Meteo.com</footer>
 <script>
 function $(id){ return document.getElementById(id); }
 function say(text, cls){ var m = $('msg'); m.textContent = text; m.className = 'card ' + (cls || ''); m.hidden = !text; }
@@ -166,6 +166,7 @@ try { data = JSON.parse(read('Data')); } catch (e) {}
 $('lang').onclick = function(){ lang = lang === 'hi' ? 'en' : 'hi'; save('Lang', lang); render(); };
 $('btn').onclick = load;
 setInterval(load, 3600000);
+document.addEventListener('visibilitychange', function(){ if (!document.hidden && !$('btn').disabled) load(); });
 load();
 </script>
 </body>
