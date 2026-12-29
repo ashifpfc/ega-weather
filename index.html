@@ -28,6 +28,10 @@ td span{display:block;font-size:14px;color:#5b6478}
 .today{background:#e8eef8}
 .stop{background:#fdeaea}
 .stop td:first-child{box-shadow:inset 5px 0 #c62828}
+.wet{background:#dcebfb}
+.wet td:first-child{box-shadow:inset 5px 0 #1565c0}
+td .rain{color:#0d4a94;font-weight:700}
+.info{background:#dcebfb;border-color:#1565c0;color:#0d3a75}
 .high,td .no{color:#c62828}
 td .no{font-weight:700}
 .warn{background:#fff4d9;border-color:#f0a500}
@@ -56,18 +60,19 @@ footer{text-align:center;font-size:14px;color:#5b6478;padding:12px}
 <div id="out"></div>
 <button id="btn" type="button"></button>
 </main>
-<footer>Version 1.1.0<br>Weather data: Open-Meteo.com</footer>
+<footer>Version 1.2.0<br>Weather data: Open-Meteo.com</footer>
 <script>
 function $(id){ return document.getElementById(id); }
 function say(text, cls){ var m = $('msg'); m.textContent = text; m.className = 'card ' + (cls || ''); m.hidden = !text; }
 window.onerror = function(e){ say('App error: ' + e, 'err'); $('btn').disabled = false; };
 
-var KEY = 'egaWeather', CRANE_LIMIT = 35, data = null, pick = 'next', lang = 'hi', state = null;
+var KEY = 'egaWeather', CRANE_LIMIT = 35, RAIN_LIMIT = 40, data = null, pick = 'next', lang = 'hi', state = null;
 var TEXT = {
   en: {title:'EGA Plant Weather', place:'Al Taweelah, Abu Dhabi', other:'\u0939\u093f\u0902\u0926\u0940', refresh:'Refresh', loading:'Getting the latest weather...',
     now:'Now', wind:'Wind', gusts:'Gusts', hum:'Humidity', rainToday:'Rain chance today', rain:'Rain', hourly:'Hour by hour', daily:'7 days',
     next:'Next 24 hours', today:'Today', time:'Time', temp:'Temp', day:'Day', hl:'High / low', max:'Max gust', at:'Forecast time (UAE)',
     noCrane:'Crane activity not allowed', short:'No crane', windTip:'Gusts above 35 km/h. Tie down loose sheets.', meter:'This is a forecast. Always check the site wind meter before lifting.',
+    rainDay:'Rain likely', rainTag:'Rain likely', rainNone:'No rain likely in the next 7 days', rainMax:'highest chance',
     fog:'Fog possible', fogTip:'Drive slowly.', fail:'Could not get new weather', slow:'no answer in 20 seconds',
     old:'Showing the last saved forecast. Check its time below.', net:'Check the internet and press Refresh.',
     cloud:'Cloud over EGA plant', cloudDay:'Daytime average', cloudAll:'24-hour average', cloudChart:'Next 24 hours, hour by hour', cloud1:'Cloud cover', night:'Night', cloudTop:'Most cloud', cloudNone:'No cloud expected in the next 24 hours', cloudTap:'Tap a bar to see that hour. 0% = clear sky, 100% = fully covered.',
@@ -77,6 +82,7 @@ var TEXT = {
     now:'\u0905\u092d\u0940', wind:'\u0939\u0935\u093e', gusts:'\u091d\u094b\u0902\u0915\u0947', hum:'\u0928\u092e\u0940', rainToday:'\u0906\u091c \u092c\u093e\u0930\u093f\u0936 \u0915\u0940 \u0938\u0902\u092d\u093e\u0935\u0928\u093e', rain:'\u092c\u093e\u0930\u093f\u0936', hourly:'\u0918\u0902\u091f\u0947-\u0918\u0902\u091f\u0947 \u0915\u093e \u092e\u094c\u0938\u092e', daily:'7 \u0926\u093f\u0928',
     next:'\u0905\u0917\u0932\u0947 24 \u0918\u0902\u091f\u0947', today:'\u0906\u091c', time:'\u0938\u092e\u092f', temp:'\u0924\u093e\u092a\u092e\u093e\u0928', day:'\u0926\u093f\u0928', hl:'\u0905\u0927\u093f\u0915 / \u0915\u092e', max:'\u0924\u0947\u091c\u093c \u091d\u094b\u0902\u0915\u0947', at:'\u092a\u0942\u0930\u094d\u0935\u093e\u0928\u0941\u092e\u093e\u0928 \u0915\u093e \u0938\u092e\u092f (UAE)',
     noCrane:'\u0915\u094d\u0930\u0947\u0928 \u090f\u0915\u094d\u091f\u093f\u0935\u093f\u091f\u0940 \u0928\u0939\u0940\u0902 \u0915\u0930 \u0938\u0915\u0924\u0947', short:'\u0915\u094d\u0930\u0947\u0928 \u092c\u0902\u0926', windTip:'\u091d\u094b\u0902\u0915\u0947 35 km/h \u0938\u0947 \u090a\u092a\u0930 \u0930\u0939\u0947\u0902\u0917\u0947\u0964 \u0922\u0940\u0932\u0940 \u0936\u0940\u091f \u092c\u093e\u0901\u0927 \u0926\u0947\u0902\u0964', meter:'\u092f\u0939 \u092a\u0942\u0930\u094d\u0935\u093e\u0928\u0941\u092e\u093e\u0928 \u0939\u0948\u0964 \u0932\u093f\u092b\u094d\u091f\u093f\u0902\u0917 \u0938\u0947 \u092a\u0939\u0932\u0947 \u0938\u093e\u0907\u091f \u0915\u0947 \u0935\u093f\u0902\u0921 \u092e\u0940\u091f\u0930 \u092a\u0930 \u0939\u0935\u093e \u091c\u093c\u0930\u0942\u0930 \u091c\u093e\u0901\u091a\u0947\u0902\u0964',
+    rainDay:'\u092c\u093e\u0930\u093f\u0936 \u0939\u094b \u0938\u0915\u0924\u0940 \u0939\u0948', rainTag:'\u092c\u093e\u0930\u093f\u0936', rainNone:'\u0905\u0917\u0932\u0947 7 \u0926\u093f\u0928 \u092e\u0947\u0902 \u092c\u093e\u0930\u093f\u0936 \u0915\u0947 \u0906\u0938\u093e\u0930 \u0915\u092e \u0939\u0948\u0902', rainMax:'\u0938\u092c\u0938\u0947 \u091c\u093c\u094d\u092f\u093e\u0926\u093e \u0938\u0902\u092d\u093e\u0935\u0928\u093e',
     fog:'\u0915\u094b\u0939\u0930\u093e \u0939\u094b \u0938\u0915\u0924\u093e \u0939\u0948', fogTip:'\u0917\u093e\u0921\u093c\u0940 \u0927\u0940\u0930\u0947 \u091a\u0932\u093e\u090f\u0901\u0964', fail:'\u0928\u092f\u093e \u092e\u094c\u0938\u092e \u0928\u0939\u0940\u0902 \u092e\u093f\u0932 \u092a\u093e\u092f\u093e', slow:'20 \u0938\u0947\u0915\u0902\u0921 \u092e\u0947\u0902 \u091c\u0935\u093e\u092c \u0928\u0939\u0940\u0902 \u0906\u092f\u093e',
     old:'\u092a\u093f\u091b\u0932\u093e \u0938\u0947\u0935 \u0915\u093f\u092f\u093e \u0939\u0941\u0906 \u092e\u094c\u0938\u092e \u0926\u093f\u0916 \u0930\u0939\u093e \u0939\u0948\u0964 \u0928\u0940\u091a\u0947 \u0909\u0938\u0915\u093e \u0938\u092e\u092f \u0926\u0947\u0916 \u0932\u0947\u0902\u0964', net:'\u0907\u0902\u091f\u0930\u0928\u0947\u091f \u0926\u0947\u0916\u0947\u0902 \u0914\u0930 "\u0924\u093e\u091c\u093c\u093e \u0915\u0930\u0947\u0902" \u0926\u092c\u093e\u090f\u0901\u0964',
     cloud:'EGA \u092a\u094d\u0932\u093e\u0902\u091f \u0915\u0947 \u090a\u092a\u0930 \u092c\u093e\u0926\u0932', cloudDay:'\u0926\u093f\u0928 \u0915\u093e \u0914\u0938\u0924', cloudAll:'24 \u0918\u0902\u091f\u0947 \u0915\u093e \u0914\u0938\u0924', cloudChart:'\u0905\u0917\u0932\u0947 24 \u0918\u0902\u091f\u0947, \u0918\u0902\u091f\u0947-\u0918\u0902\u091f\u0947 \u0915\u093e \u0939\u093e\u0932', cloud1:'\u092c\u093e\u0926\u0932', night:'\u0930\u093e\u0924', cloudTop:'\u0938\u092c\u0938\u0947 \u091c\u093c\u094d\u092f\u093e\u0926\u093e \u092c\u093e\u0926\u0932', cloudNone:'\u0905\u0917\u0932\u0947 24 \u0918\u0902\u091f\u0947 \u092e\u0947\u0902 \u092c\u093e\u0926\u0932 \u0928\u0939\u0940\u0902 \u0926\u093f\u0916\u0924\u0947', cloudTap:'\u0915\u093f\u0938\u0940 \u0918\u0902\u091f\u0947 \u0915\u093e \u0939\u093e\u0932 \u0926\u0947\u0916\u0928\u0947 \u0915\u0947 \u0932\u093f\u090f \u0909\u0938\u0915\u0940 \u092a\u091f\u094d\u091f\u0940 \u0926\u092c\u093e\u090f\u0901\u0964 0% = \u0938\u093e\u092b\u093c \u0906\u0938\u092e\u093e\u0928, 100% = \u092a\u0942\u0930\u093e \u0922\u0915\u093e\u0964',
@@ -100,8 +106,10 @@ function word(c){
 function isFog(c){ return c === 45 || c === 48; }
 function num(v, unit){ return v === null || v === undefined ? '-' : Math.round(v) + (unit || ''); }
 function noCrane(v){ return Math.round(v) > CRANE_LIMIT; }
+function isWet(p, c){ return p >= RAIN_LIMIT || (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95; }
+function rainCell(p, c){ return '<b>' + num(p, '%') + '</b>' + (isWet(p, c) ? '<span class="rain">' + TEXT[lang].rainTag + '</span>' : ''); }
 function gust(v){ return '<b' + (noCrane(v) ? ' class="high"' : '') + '>' + num(v) + '</b><span>km/h</span>' + (noCrane(v) ? '<span class="no">' + TEXT[lang].short + '</span>' : ''); }
-function rowClass(v, now){ return noCrane(v) ? ' class="stop"' : now ? ' class="today"' : ''; }
+function rowClass(v, now, wet){ return noCrane(v) ? ' class="stop"' : wet ? ' class="wet"' : now ? ' class="today"' : ''; }
 function dayName(iso, opt){ return new Date(iso.slice(0, 10) + 'T12:00:00Z').toLocaleDateString(lang === 'hi' ? 'hi-IN-u-nu-latn' : 'en-GB', Object.assign({timeZone:'UTC'}, opt)); }
 function short(iso){ return dayName(iso, {weekday:'short', day:'numeric', month:'short'}); }
 function hour(iso){ var h = +iso.slice(11, 13); return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); }
@@ -113,10 +121,10 @@ function hourRows(){
     n++;
     var d = t.slice(0, 10), label = d !== last ? short(t) : '';
     last = d;
-    rows += '<tr' + rowClass(h.wind_gusts_10m[i], t.slice(0, 13) === now) + '><td><b>' + hour(t) + '</b><span>' + label + '</span></td>' +
+    rows += '<tr' + rowClass(h.wind_gusts_10m[i], t.slice(0, 13) === now, isWet(h.precipitation_probability[i], h.weather_code[i])) + '><td><b>' + hour(t) + '</b><span>' + label + '</span></td>' +
       '<td><b>' + num(h.temperature_2m[i], '&deg;') + '</b><span>' + word(h.weather_code[i]) + '</span></td>' +
       '<td><b>' + num(h.wind_speed_10m[i]) + '</b><span>km/h</span></td><td>' + gust(h.wind_gusts_10m[i]) + '</td>' +
-      '<td><b>' + num(h.relative_humidity_2m[i], '%') + '</b></td><td><b>' + num(h.precipitation_probability[i], '%') + '</b></td></tr>';
+      '<td><b>' + num(h.relative_humidity_2m[i], '%') + '</b></td><td>' + rainCell(h.precipitation_probability[i], h.weather_code[i]) + '</td></tr>';
   });
   return rows;
 }
@@ -165,20 +173,21 @@ function render(){
   else if (state) say(T.fail + ' (' + (state === 'slow' ? T.slow : state) + '). ' + (data ? T.old : T.net), 'err');
   else say('');
   if (!data) return;
-  var c = data.current, y = data.daily, rows = '', windy = [], fog = [], tips = '', opts = '<option value="next">' + T.next + '</option>';
+  var c = data.current, y = data.daily, rows = '', windy = [], wet = [], fog = [], tips = '', opts = '<option value="next">' + T.next + '</option>';
   if (pick !== 'next' && y.time.indexOf(pick) < 0) pick = 'next';
   y.time.forEach(function(t, i){
     var wd = i ? dayName(t, {weekday:'short'}) : T.today;
     if (noCrane(y.wind_gusts_10m_max[i])) windy.push(wd);
+    if (isWet(y.precipitation_probability_max[i], y.weather_code[i])) wet.push((i ? '' : T.today + ', ') + short(t) + ' (' + num(y.precipitation_probability_max[i], '%') + ')');
     if (data.hourly.time.some(function(x, k){ return x.slice(0, 10) === t && isFog(data.hourly.weather_code[k]); })) fog.push(wd);
     opts += '<option value="' + t + '"' + (t === pick ? ' selected' : '') + '>' + (i ? '' : T.today + ', ') + short(t) + '</option>';
-    rows += '<tr' + rowClass(y.wind_gusts_10m_max[i], !i) + '><td><b>' + wd + '</b><span>' + dayName(t, {day:'numeric', month:'short'}) + '</span></td>' +
+    rows += '<tr' + rowClass(y.wind_gusts_10m_max[i], !i, isWet(y.precipitation_probability_max[i], y.weather_code[i])) + '><td><b>' + wd + '</b><span>' + dayName(t, {day:'numeric', month:'short'}) + '</span></td>' +
       '<td><b>' + num(y.temperature_2m_max[i], '&deg;') + '</b> ' + num(y.temperature_2m_min[i], '&deg;') + '<span>' + word(y.weather_code[i]) + '</span></td>' +
       '<td>' + gust(y.wind_gusts_10m_max[i]) + '</td>' +
-      '<td><b>' + num(y.relative_humidity_2m_mean[i], '%') + '</b></td><td><b>' + num(y.precipitation_probability_max[i], '%') + '</b></td></tr>';
+      '<td><b>' + num(y.relative_humidity_2m_mean[i], '%') + '</b></td><td>' + rainCell(y.precipitation_probability_max[i], y.weather_code[i]) + '</td></tr>';
   });
   if (fog.length) tips += '<div><b>' + T.fog + ': ' + fog.join(', ') + '.</b> ' + T.fogTip + '</div>';
-  $('out').innerHTML = cloudCard() +
+  $('out').innerHTML = '<div class="card info"><b style="font-size:20px">' + (wet.length ? T.rainDay + ': ' + wet.join('; ') : T.rainNone + ' (' + T.rainMax + ' ' + num(Math.max.apply(null, y.precipitation_probability_max), '%') + ')') + '</b></div>' + cloudCard() +
     '<div class="card"><div>' + T.now + ', ' + word(c.weather_code) + '</div><div class="big">' + num(c.temperature_2m, '&deg;C') + '</div><div class="grid">' +
     '<div>' + T.wind + '<b>' + num(c.wind_speed_10m) + ' km/h</b></div><div>' + T.gusts + '<b>' + num(c.wind_gusts_10m) + ' km/h</b></div>' +
     '<div>' + T.hum + '<b>' + num(c.relative_humidity_2m, '%') + '</b></div><div>' + T.rainToday + '<b>' + num(y.precipitation_probability_max[0], '%') + '</b></div></div>' +
